@@ -55,13 +55,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue'
+import { computed, reactive, ref, watch, onMounted } from 'vue'
 import { useRouter, useRoute, type RouteRecordRaw } from 'vue-router'
 import { Local } from '/@/utils/storage'
 import { ADMIN_INFO } from '/@/stores/constant/cacheKey'
 import { useAdminInfo } from '/@/stores/adminInfo'
 import { useNavTabs } from '/@/stores/navTabs'
 import { logout } from '/@/api/backend/index'
+import { getBrandLogo } from '/@/api/backend/nft/homeConfig'
 import { prototypeShell as shell, toggleCollapse, closeMobile } from './prototypeShell'
 
 defineOptions({ name: 'layout/prototypeAside' })
@@ -71,7 +72,10 @@ const route = useRoute()
 const navTabs = useNavTabs()
 const adminInfo = useAdminInfo()
 
-const brandLogo = ''
+const brandLogo = ref('')
+onMounted(() => {
+    getBrandLogo().then((logo) => (brandLogo.value = logo)).catch(() => {})
+})
 
 /* 原型 NAV 图标（svg path 片段，来自 preview/app.js 的 NAV 定义） */
 const ICONS: Record<string, string> = {

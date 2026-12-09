@@ -26,7 +26,7 @@ class NftHome extends Frontend
             $platform = 'all';
         }
 
-        $rows = Db::name('setting')->where('name', 'in', ['site_theme', 'site_accent', 'site_bg_mode', 'kk_icon_shape'])
+        $rows = Db::name('setting')->where('name', 'in', ['site_theme', 'site_accent', 'site_bg_mode', 'kk_icon_shape', 'site_logo', 'site_name'])
             ->column('value', 'name');
 
         $hex = fn ($v) => preg_match('/^#[0-9a-fA-F]{6}$/', (string) $v) ? (string) $v : '';
@@ -52,7 +52,13 @@ class NftHome extends Frontend
         }
         unset($item);
 
+        // 平台品牌（登录页/后台侧边栏与 C 端共用一份配置）
+        $logo = (string) ($rows['site_logo'] ?? '');
         $this->success('', [
+            'brand' => [
+                'logo'      => $logo !== '' ? full_url($logo) : '',
+                'site_name' => (string) ($rows['site_name'] ?? ''),
+            ],
             'theme' => [
                 'primary' => $hex($rows['site_theme'] ?? '') ?: '#4a8ff7',
                 'accent'  => $hex($rows['site_accent'] ?? ''),

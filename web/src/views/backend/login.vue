@@ -3,7 +3,10 @@
         <!-- 原型登录页 1:1 移植（preview renderLogin） -->
         <div id="login-view">
             <div class="login-card glass pop">
-                <div class="login-logo">灵</div>
+                <div class="login-logo">
+                    <img v-if="brandLogo" :src="brandLogo" alt="logo" />
+                    <template v-else>灵</template>
+                </div>
                 <h1>灵境数藏</h1>
                 <div class="en">ADMIN CONSOLE</div>
                 <el-form @keyup.enter="onSubmitPre()" ref="formRef" :rules="rules" :model="form" label-position="top" class="login-form">
@@ -26,7 +29,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, reactive, nextTick, useTemplateRef } from 'vue'
+import { onMounted, onBeforeUnmount, reactive, ref, nextTick, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { editDefaultLang } from '/@/lang/index'
 import { useConfig } from '/@/stores/config'
@@ -38,7 +41,9 @@ import router from '/@/router'
 import clickCaptcha from '/@/components/clickCaptcha'
 import { fullUrl } from '/@/utils/common'
 import { adminBaseRoutePath } from '/@/router/static/adminBase'
+import { getBrandLogo } from '/@/api/backend/nft/homeConfig'
 const adminInfo = useAdminInfo()
+const brandLogo = ref('')
 
 const formRef = useTemplateRef('formRef')
 const usernameRef = useTemplateRef('usernameRef')
@@ -81,6 +86,9 @@ onMounted(() => {
         .catch((err) => {
             console.log(err)
         })
+    getBrandLogo()
+        .then((logo) => (brandLogo.value = logo))
+        .catch(() => {})
 })
 
 const onSubmitPre = () => {
