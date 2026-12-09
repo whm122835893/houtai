@@ -131,16 +131,43 @@ export async function initNftTheme() {
     try {
         const { nftApi } = await import('/@/utils/nft')
         const res = await nftApi('nft.Setting', 'theme')
-        const d = res.data || {}
-        const mode = d.admin_theme_mode || DEFAULT_MODE
-        const siteTheme = d.site_theme || DEFAULT_THEME
-        const page = d.admin_theme_color || siteTheme
-        const side = d.admin_sidebar_color || ''
-        applyNftTheme(mode === 'custom' ? page : siteTheme)
-        applyNftSidebar(mode === 'custom' ? side : '')
-        setCachedScheme(mode, mode === 'custom' ? page : siteTheme, mode === 'custom' ? side : '')
-        setCachedTheme(mode === 'custom' ? page : siteTheme)
+        applyServerScheme(res.data || {})
     } catch {
         /* 拉取失败时保持缓存方案 */
     }
+}
+
+/**
+ * 以服务端返回值为唯一事实源应用配色（缓存只用于首屏秒开，服务端值一到立即覆盖）。
+ * 保存成功后、页面刷新后、其他标签页改动后都走这里，确保不会出现「刷新又变回去」。
+ */
+export function applyServerScheme(d: { admin_theme_mode?: string; site_theme?: string; admin_theme_color?: string; admin_sidebar_color?: string }) {
+    const mode = d.admin_theme_mode || DEFAULT_MODE
+    const siteTheme = d.site_theme || DEFAULT_THEME
+    const page = d.admin_theme_color || siteTheme
+    const side = d.admin_sidebar_color || ''
+    const pageHex = mode === 'custom' ? page : siteTheme
+    const sideHex = mode === 'custom' ? side : ''
+    // 统一走 applyScheme：CSS 变量与 localStorage 缓存一次性对齐，避免两者不一致导致刷新回退
+    applyScheme(mode, mode === 'custom' ? page : '', sideHex, siteTheme)
+    setCachedTheme(pageHex)
+    return pageHex
+}
+
+/**
+ * 多标签页同步：任一标签页保存配色后，其余标签页收到 storage 事件即时对齐。
+ * 只需注册一次（模块级标志）。
+ */
+let storageSynced = false
+export function watchThemeSync() {
+    if (storageSynced || typeof window === 'undefined') return
+    storageSynced = true
+    window.addEventListener('storage', (e) => {
+        if (![CACHE_KEY, CACHE_MODE, CACHE_PAGE, CACHE_SIDE].includes(e.key || '')) return
+        const cached = getCachedScheme()
+        if (cached.page) {
+            applyNftTheme(cached.page)
+            applyNftSidebar(cached.side)
+        }
+    })
 }

@@ -176,13 +176,15 @@ class Setting extends Backend
             Cache::tag(Config::$cacheTag)->clear();
         }
 
+        // 返回保存后的完整配色真值（从库重读），供前端以服务端值为准校正缓存，避免刷新回退
+        $scheme = $this->model->where('name', 'in', ['site_theme', 'admin_theme_mode', 'admin_theme_color', 'admin_sidebar_color'])->column('value', 'name');
         $this->success('', [
             'changed'             => $changedNum,
             'site_name'           => $siteName,
-            'site_theme'          => $themeColor,
-            'admin_theme_mode'    => isset($data['admin_theme_mode']) ? (string) $data['admin_theme_mode'] : '',
-            'admin_theme_color'   => isset($data['admin_theme_color']) ? (string) $data['admin_theme_color'] : '',
-            'admin_sidebar_color' => array_key_exists('admin_sidebar_color', $data) ? (string) $data['admin_sidebar_color'] : '',
+            'site_theme'          => (string) ($scheme['site_theme'] ?? ''),
+            'admin_theme_mode'    => (string) ($scheme['admin_theme_mode'] ?? ''),
+            'admin_theme_color'   => (string) ($scheme['admin_theme_color'] ?? ''),
+            'admin_sidebar_color' => (string) ($scheme['admin_sidebar_color'] ?? ''),
         ]);
     }
 

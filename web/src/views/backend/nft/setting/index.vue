@@ -207,7 +207,7 @@ import { ElMessage } from 'element-plus'
 import { auth } from '/@/utils/common'
 import BaInput from '/@/components/baInput/index.vue'
 import * as api from '/@/api/backend/nft/setting'
-import { THEME_PRESETS, applyScheme, applyNftTheme, applyNftSidebar, DEFAULT_THEME, DEFAULT_MODE } from '/@/utils/nft-theme'
+import { THEME_PRESETS, applyScheme, applyNftTheme, applyNftSidebar, applyServerScheme, DEFAULT_THEME, DEFAULT_MODE } from '/@/utils/nft-theme'
 
 defineOptions({ name: 'nft/setting' })
 
@@ -297,14 +297,19 @@ const saveBrand = async () => {
 const saveAdminTheme = async () => {
     savingAdmin.value = true
     try {
-        await api.save({
+        const res = await api.save({
             data: {
                 admin_theme_mode: brand.admin_theme_mode,
                 admin_theme_color: brand.admin_theme_color,
                 admin_sidebar_color: brand.admin_sidebar_color,
             },
         })
-        applyScheme(brand.admin_theme_mode, brand.admin_theme_color, brand.admin_sidebar_color, brand.site_theme)
+        // 以服务端回写值为准校正本地缓存与 CSS，避免刷新后回退到旧配色
+        if (res.data && res.data.admin_theme_mode) {
+            applyServerScheme(res.data)
+        } else {
+            applyScheme(brand.admin_theme_mode, brand.admin_theme_color, brand.admin_sidebar_color, brand.site_theme)
+        }
         ElMessage.success('后台配色已保存，仅后台界面生效')
     } finally {
         savingAdmin.value = false
@@ -323,8 +328,12 @@ const saveClientTheme = async () => {
                 kk_icon_shape: brand.kk_icon_shape,
             },
         })
+        // 同步 C 端模式下后台跟随主色：以服务端真值校正缓存，刷新不回退
         if (brand.admin_theme_mode === 'sync_c') {
-            applyScheme('sync_c', '', '', brand.site_theme)
+            const { nftApi } = await import('/@/utils/nft')
+            nftApi('nft.Setting', 'theme')
+                .then((res) => applyServerScheme(res.data || {}))
+                .catch(() => applyScheme('sync_c', '', '', brand.site_theme))
         }
         ElMessage.success('C 端配色已保存，C 端下次拉取配置时生效')
     } finally {
