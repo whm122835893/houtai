@@ -73,7 +73,7 @@ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/sv
 
 main{flex:1;padding:0 24px 24px;display:flex;flex-direction:column;min-width:0}
 .topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 4px 14px;position:sticky;top:0;z-index:50;
-background:linear-gradient(rgba(220,236,251,.85),rgba(220,236,251,0));backdrop-filter:blur(6px)}
+background:#f5f7fa}
 .tb-left{display:flex;align-items:baseline;gap:10px;min-width:0}
 #hamburger{display:none;width:34px;height:34px;border-radius:10px;border:1px solid rgba(var(--acc-rgb),.35);background:rgba(255,255,255,.65);cursor:pointer;font-size:16px;color:var(--blue-deep);margin-right:10px;flex-shrink:0}
 .tb-left h1{font-size:20px;white-space:nowrap}
