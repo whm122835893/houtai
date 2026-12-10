@@ -70,11 +70,24 @@ CREATE TABLE IF NOT EXISTS `category` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='藏品分类表';
 
+-- 藏品系列（作品合集，比分类更高一层）
+CREATE TABLE IF NOT EXISTS `series` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
+  `name` varchar(50) NOT NULL DEFAULT '' COMMENT '系列名称',
+  `weigh` int NOT NULL DEFAULT 0 COMMENT '排序(越大越前)',
+  `status` tinyint unsigned NOT NULL DEFAULT 1 COMMENT '状态:0=停用,1=启用',
+  `createtime` bigint NULL DEFAULT NULL COMMENT '创建时间',
+  `updatetime` bigint NULL DEFAULT NULL COMMENT '更新时间',
+  `deletetime` bigint(16) unsigned NOT NULL DEFAULT 0 COMMENT '软删除时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='藏品系列表';
+
 -- 藏品
 CREATE TABLE IF NOT EXISTS `collection` (
   `id` int unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
   `name` varchar(100) NOT NULL DEFAULT '' COMMENT '藏品名称',
   `category_id` int unsigned NOT NULL DEFAULT 0 COMMENT '分类ID',
+  `series_id` int unsigned NOT NULL DEFAULT 0 COMMENT '系列ID',
   `author` varchar(50) NOT NULL DEFAULT '' COMMENT '作者',
   `publisher` varchar(255) NOT NULL DEFAULT '' COMMENT '发行方(发行主体全称)',
   `cover` varchar(255) NOT NULL DEFAULT '' COMMENT '封面图',
@@ -413,6 +426,7 @@ INSERT INTO `admin_rule` (`id`,`pid`,`type`,`title`,`name`,`path`,`icon`,`menu_t
 (212,210,'menu','钱包流水','nft/wallet','nft/wallet','fa fa-money','tab','','/src/views/backend/nft/wallet/index.vue',1,'none','',88,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 (213,210,'menu','藏品管理','nft/collection','nft/collection','fa fa-gem','tab','','/src/views/backend/nft/collection/index.vue',1,'none','',87,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 (214,210,'menu','分类管理','nft/category','nft/category','fa fa-tags','tab','','/src/views/backend/nft/category/index.vue',1,'none','',86,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
+(388,210,'menu','系列管理','nft/series','nft/series','fa fa-layer-group','tab','','/src/views/backend/nft/series/index.vue',1,'none','',86,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 (215,210,'menu','订单管理','nft/order','nft/order','fa fa-file-text-o','tab','','/src/views/backend/nft/order/index.vue',1,'none','',85,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 (216,210,'menu','市场寄售','nft/market','nft/market','fa fa-exchange','tab','','/src/views/backend/nft/market/index.vue',1,'none','',84,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 (217,210,'menu','持仓查询','nft/hold','nft/hold','fa fa-cubes','tab','','/src/views/backend/nft/hold/index.vue',1,'none','',83,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
@@ -477,6 +491,11 @@ INSERT INTO `admin_rule` (`pid`,`type`,`title`,`name`,`path`,`icon`,`menu_type`,
 (214,'button','添加','nft/category/add','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 (214,'button','编辑','nft/category/edit','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 (214,'button','删除','nft/category/del','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
+-- 系列管理
+(388,'button','查看','nft/series/index','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
+(388,'button','添加','nft/series/add','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
+(388,'button','编辑','nft/series/edit','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
+(388,'button','删除','nft/series/del','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 -- 订单管理
 (215,'button','查看','nft/order/index','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
 (215,'button','详情','nft/order/detail','','',NULL,'','',0,'none','',0,1,UNIX_TIMESTAMP(),UNIX_TIMESTAMP()),
@@ -1013,6 +1032,7 @@ UPDATE `user` SET status='1' WHERE status='enable';
 -- ============================================================
 ALTER TABLE collection ADD COLUMN IF NOT EXISTS deletetime bigint(16) unsigned NOT NULL DEFAULT 0 COMMENT '软删除时间';
 ALTER TABLE category ADD COLUMN IF NOT EXISTS deletetime bigint(16) unsigned NOT NULL DEFAULT 0;
+ALTER TABLE collection ADD COLUMN IF NOT EXISTS series_id int unsigned NOT NULL DEFAULT 0 COMMENT '系列ID';
 ALTER TABLE banner ADD COLUMN IF NOT EXISTS deletetime bigint(16) unsigned NOT NULL DEFAULT 0;
 ALTER TABLE notice ADD COLUMN IF NOT EXISTS deletetime bigint(16) unsigned NOT NULL DEFAULT 0;
 ALTER TABLE user ADD COLUMN IF NOT EXISTS deletetime bigint(16) unsigned NOT NULL DEFAULT 0;

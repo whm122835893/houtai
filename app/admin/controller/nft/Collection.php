@@ -7,6 +7,7 @@ use think\facade\Db;
 use app\common\controller\Backend;
 use app\admin\model\nft\Collection as CollectionModel;
 use app\admin\model\nft\Category as CategoryModel;
+use app\admin\model\nft\Series as SeriesModel;
 use app\admin\model\nft\OperLog;
 
 /**
@@ -29,6 +30,7 @@ class Collection extends Backend
     {
         $keyword    = $this->request->get('keyword/s', '');
         $categoryId = $this->request->get('category_id/d', 0);
+        $seriesId   = $this->request->get('series_id/d', 0);
         $status     = $this->request->get('status/d', -1);
         $limit      = $this->request->get('limit/d', 10);
         $page       = $this->request->get('page/d', 1);
@@ -41,13 +43,16 @@ $where[] = ['deletetime', '=', 0];
         if ($categoryId > 0) {
             $where[] = ['category_id', '=', $categoryId];
         }
+        if ($seriesId > 0) {
+            $where[] = ['series_id', '=', $seriesId];
+        }
         if ($status >= 0) {
             $where[] = ['status', '=', $status];
         }
 
         $total = $this->model->where($where)->count();
         $list  = $this->model->where($where)
-            ->field(['id', 'name', 'category_id', 'author', 'publisher', 'cover', 'price', 'market_price', 'stock', 'sold', 'destroyed', 'resale', 'resale_price_min', 'resale_price_limit', 'status', 'sale_time', 'sale_end_time', 'pre_sale_time', 'pre_rule_type', 'pre_rule_value', 'pre_limit', 'createtime'])
+            ->field(['id', 'name', 'category_id', 'series_id', 'author', 'publisher', 'cover', 'price', 'market_price', 'stock', 'sold', 'destroyed', 'resale', 'resale_price_min', 'resale_price_limit', 'status', 'sale_time', 'sale_end_time', 'pre_sale_time', 'pre_rule_type', 'pre_rule_value', 'pre_limit', 'createtime'])
             ->order('id', 'desc')
             ->page($page, $limit)
             ->select();
@@ -55,9 +60,13 @@ $where[] = ['deletetime', '=', 0];
         // 拼装分类名
         $catIds = array_values(array_unique(array_filter(array_column($list->toArray(), 'category_id'))));
         $catMap = $catIds ? CategoryModel::where('id', 'in', $catIds)->column('name', 'id') : [];
+        // 拼装系列名
+        $seriesIds = array_values(array_unique(array_filter(array_column($list->toArray(), 'series_id'))));
+        $seriesMap = $seriesIds ? SeriesModel::where('id', 'in', $seriesIds)->column('name', 'id') : [];
         $now = time();
         foreach ($list as $row) {
             $row->category_name = $catMap[$row->category_id] ?? '-';
+            $row->series_name = $seriesMap[$row->series_id] ?? '-';
             // 优先购状态：发售中 + 已配置资格 + 当前处于 [优先购开始, 开售) 窗口
             $preOn = (int) $row->pre_rule_type > 0
                 && $row->status == 2
@@ -149,11 +158,12 @@ $where[] = ['deletetime', '=', 0];
     public function add(): void
     {
         if ($this->request->isPost()) {
-            $data = $this->request->only(['name', 'category_id', 'author', 'cover', 'price', 'market_price', 'stock', 'detail', 'publisher', 'resale', 'resale_price_min', 'resale_price_limit', 'sale_time', 'sale_end_time', 'pre_rule_type', 'pre_rule_value', 'pre_sale_time', 'pre_limit'], 'post');
+            $data = $this->request->only(['name', 'category_id', 'series_id', 'author', 'cover', 'price', 'market_price', 'stock', 'detail', 'publisher', 'resale', 'resale_price_min', 'resale_price_limit', 'sale_time', 'sale_end_time', 'pre_rule_type', 'pre_rule_value', 'pre_sale_time', 'pre_limit'], 'post');
             if (trim((string) ($data['publisher'] ?? '')) === '') {
                 $this->error('请输入发行方');
             }
             $data['publisher'] = trim((string) $data['publisher']);
+            $data['series_id'] = (int) ($data['series_id'] ?? 0);
             try {
                 validate(\app\admin\validate\nft\Collection::class)->scene('add')->check($data);
             } catch (Throwable $e) {
@@ -187,11 +197,12 @@ $where[] = ['deletetime', '=', 0];
             $this->error(__('Record not found'));
         }
         if ($this->request->isPost()) {
-            $data = $this->request->only(['name', 'category_id', 'author', 'cover', 'price', 'market_price', 'stock', 'detail', 'publisher', 'resale', 'resale_price_min', 'resale_price_limit', 'sale_time', 'sale_end_time', 'pre_rule_type', 'pre_rule_value', 'pre_sale_time', 'pre_limit'], 'post');
+            $data = $this->request->only(['name', 'category_id', 'series_id', 'author', 'cover', 'price', 'market_price', 'stock', 'detail', 'publisher', 'resale', 'resale_price_min', 'resale_price_limit', 'sale_time', 'sale_end_time', 'pre_rule_type', 'pre_rule_value', 'pre_sale_time', 'pre_limit'], 'post');
             if (trim((string) ($data['publisher'] ?? '')) === '') {
                 $this->error('请输入发行方');
             }
             $data['publisher'] = trim((string) $data['publisher']);
+            $data['series_id'] = (int) ($data['series_id'] ?? 0);
             try {
                 validate(\app\admin\validate\nft\Collection::class)->scene('edit')->check($data);
             } catch (Throwable $e) {

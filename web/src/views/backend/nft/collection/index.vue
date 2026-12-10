@@ -13,6 +13,10 @@
                 <option :value="0">全部分类</option>
                 <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
             </select>
+            <select v-model="query.series_id" class="select">
+                <option :value="0">全部系列</option>
+                <option v-for="s in series" :key="s.id" :value="s.id">{{ s.name }}</option>
+            </select>
             <select v-model="query.status" class="select">
                 <option :value="-1">全部状态</option>
                 <option :value="0">未发售</option>
@@ -38,7 +42,7 @@
                             <th>ID</th>
                             <th>封面</th>
                             <th>名称 / 作者</th>
-                            <th>分类</th>
+                            <th>分类 / 系列</th>
                             <th>售价 / 市场价</th>
                             <th>已售 / 发行量</th>
                             <th>库存池</th>
@@ -62,7 +66,10 @@
                                 <div class="cell-sub">{{ row.author || '-' }}</div>
                                 <div class="cell-sub">发行方：{{ row.publisher || '-' }}</div>
                             </td>
-                            <td>{{ row.category_name }}</td>
+                            <td>
+                                <div>{{ row.category_name }}</div>
+                                <div class="cell-sub">系列：{{ row.series_name || '-' }}</div>
+                            </td>
                             <td>
                                 <span class="serif-num">￥{{ fen2yuan(row.price) }}</span>
                                 <div class="cell-sub">市场价 ￥{{ fen2yuan(row.market_price) }}</div>
@@ -158,6 +165,13 @@
                             <select v-model="form.category_id" class="select">
                                 <option :value="0">请选择</option>
                                 <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label>系列（选填）</label>
+                            <select v-model="form.series_id" class="select">
+                                <option :value="0">无系列</option>
+                                <option v-for="s in series" :key="s.id" :value="s.id">{{ s.name }}</option>
                             </select>
                         </div>
                         <div class="form-row">
@@ -292,6 +306,7 @@ import { auth } from '/@/utils/common'
 import { fen2yuan, fmtTime } from '/@/utils/nft'
 import * as api from '/@/api/backend/nft/collection'
 import * as catApi from '/@/api/backend/nft/category'
+import * as seriesApi from '/@/api/backend/nft/series'
 import BaInput from '/@/components/baInput/index.vue'
 
 defineOptions({ name: 'nft/collection' })
@@ -306,6 +321,7 @@ const statusCls: Record<number, string> = { 0: 'tag-gray', 1: 'tag-orange', 2: '
 
 const list = ref<any[]>([])
 const categories = ref<any[]>([])
+const series = ref<any[]>([])
 const collections = ref<any[]>([])
 const total = ref(0)
 const saleRow = ref<any>(null)
@@ -313,7 +329,7 @@ const saleTime = ref('')
 const saleEndTime = ref('')
 const formVisible = ref(false)
 const form = reactive<any>({})
-const query = reactive<any>({ keyword: '', category_id: 0, status: -1, page: 1, limit: 10 })
+const query = reactive<any>({ keyword: '', category_id: 0, series_id: 0, status: -1, page: 1, limit: 10 })
 
 const maxPage = computed(() => Math.max(1, Math.ceil(total.value / query.limit)))
 const pageBtns = computed(() => {
@@ -327,13 +343,21 @@ const pageBtns = computed(() => {
 
 const load = async (page = 1) => {
     query.page = page
-    const res = await api.list({ keyword: query.keyword, category_id: query.category_id, status: query.status, page, limit: query.limit })
+    const res = await api.list({ keyword: query.keyword, category_id: query.category_id, series_id: query.series_id, status: query.status, page, limit: query.limit })
     list.value = res.data.list
     total.value = res.data.total
 }
 const loadCategories = async () => {
     const res = await catApi.list({ page: 1, limit: 100 })
     categories.value = res.data.list || []
+}
+const loadSeries = async () => {
+    try {
+        const res = await seriesApi.list({ page: 1, limit: 100 })
+        series.value = res.data.list || []
+    } catch {
+        series.value = []
+    }
 }
 const loadCollections = async () => {
     try {
@@ -352,12 +376,13 @@ const pubList = computed(() => [...new Set(list.value.map((x: any) => x.publishe
 const resetQuery = () => {
     query.keyword = ''
     query.category_id = 0
+    query.series_id = 0
     query.status = -1
     load(1)
 }
 
 const openAdd = () => {
-    Object.assign(form, { id: 0, name: '', category_id: 0, author: '', publisher: '', cover: '', price: '', market_price: '', stock: '', detail: '', resale: 1, resale_price_limit: '', resale_price_min: '', pre_rule_type: 0, pre_collection_id: '', pre_rule_value: '', pre_sale_time: '', pre_limit: 1 })
+    Object.assign(form, { id: 0, name: '', category_id: 0, series_id: 0, author: '', publisher: '', cover: '', price: '', market_price: '', stock: '', detail: '', resale: 1, resale_price_limit: '', resale_price_min: '', pre_rule_type: 0, pre_collection_id: '', pre_rule_value: '', pre_sale_time: '', pre_limit: 1 })
     formVisible.value = true
 }
 const openEdit = (row: any) => {
@@ -365,6 +390,7 @@ const openEdit = (row: any) => {
         id: row.id,
         name: row.name,
         category_id: row.category_id,
+        series_id: row.series_id || 0,
         author: row.author,
         publisher: row.publisher || '',
         cover: row.cover,
@@ -530,6 +556,7 @@ const submitImport = async () => {
 onMounted(() => {
     load()
     loadCategories()
+    loadSeries()
     loadCollections()
 })
 </script>
