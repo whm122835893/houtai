@@ -532,3 +532,162 @@ html[data-admin-style='minimal'] {
   .tbl tbody tr:hover { background: #f7f7f5 !important; }
   .login-logo { background: var(--style-active-color) !important; box-shadow: none !important; border-radius: var(--style-radius-sm) !important; }
 }
+
+/* ============================================================================
+ * 极简风 · 浮动胶囊 HUD 侧栏（参考 macOS Dynamic Island 用量条）
+ * 仅 minimal 风格 + 桌面端生效：深色玻璃胶囊 + 圆形图标 + 环形激活高亮
+ * + hover 向右弹出二级面板。default/buildadmin/移动端完全不受影响。
+ * 颜色全部走 --cap-* 局部变量（由本块定义），不使用 emoji，符合 P0 规则。
+ * ========================================================================== */
+@media (min-width: 769px) {
+  html[data-admin-style='minimal'] {
+    /* 胶囊局部变量（集中定义，避免散落硬编码） */
+    --cap-bg: rgba(18, 20, 24, .82);
+    --cap-bg-solid: #16181d;
+    --cap-border: rgba(255, 255, 255, .10);
+    --cap-fg: #ecece9;
+    --cap-fg-dim: #8b8b86;
+    --cap-hover: rgba(255, 255, 255, .10);
+    --cap-active: #f4f4f1;
+    --cap-active-ring: #d8d8d2;
+    --cap-panel: rgba(24, 26, 31, .96);
+    --cap-pop-text: #d5d5d0;
+
+    /* 胶囊条本体：竖向悬浮玻璃柱 */
+    #sidebar.capsule {
+      width: 68px !important;
+      min-width: 68px !important;
+      margin: 22px 0 22px 20px !important;
+      padding: 16px 0 !important;
+      height: calc(100vh - 44px) !important;
+      border-radius: 34px !important;
+      background: var(--cap-bg) !important;
+      backdrop-filter: blur(26px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(26px) saturate(160%) !important;
+      border: 1px solid var(--cap-border) !important;
+      box-shadow: 0 20px 54px rgba(15, 17, 22, .32), inset 0 1px 0 rgba(255, 255, 255, .10) !important;
+      overflow: visible !important; /* 允许右侧弹出面板溢出 */
+      gap: 9px !important;
+      align-items: center;
+    }
+    #sidebar.capsule::before { display: none !important; }
+    #sidebar.capsule .collapse-btn { display: none !important; }
+
+    /* 顶部品牌：圆形 logo */
+    #sidebar.capsule .cap-brand {
+      width: 100%; display: flex; justify-content: center;
+      padding-bottom: 12px; margin-bottom: 4px;
+      border-bottom: 1px solid var(--cap-border);
+      cursor: pointer;
+    }
+    #sidebar.capsule .cap-logo {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--cap-active); color: #1a1a18;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 17px; overflow: hidden;
+    }
+    #sidebar.capsule .cap-logo img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+    /* 菜单区：竖向排列 */
+    #sidebar.capsule .cap-nav {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 8px; width: 100%;
+    }
+    #sidebar.capsule .cap-row { position: relative; width: 100%; display: flex; justify-content: center; }
+
+    /* 圆形图标按钮 */
+    #sidebar.capsule .cap-dot {
+      width: 44px; height: 44px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; border: 1.5px solid transparent;
+      color: var(--cap-fg-dim); cursor: pointer;
+      transition: background .16s ease, color .16s ease, transform .16s ease, border-color .16s ease;
+    }
+    #sidebar.capsule .cap-dot svg {
+      width: 20px; height: 20px; fill: none; stroke: currentColor;
+      stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    }
+    #sidebar.capsule .cap-dot:hover {
+      background: var(--cap-hover); color: var(--cap-fg); transform: translateY(-1px);
+    }
+    /* 激活项：环形高亮（外圈描边 + 内发光），呼应参考图的圆环 */
+    #sidebar.capsule .cap-dot.active {
+      color: var(--cap-active);
+      border-color: var(--cap-active-ring);
+      background: rgba(255, 255, 255, .06);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, .05), 0 0 14px rgba(255, 255, 255, .14);
+    }
+
+    /* 右侧弹出二级面板 */
+    #sidebar.capsule .cap-pop {
+      position: absolute; left: calc(100% + 14px); top: 50%;
+      transform: translate(-8px, -50%);
+      min-width: 178px; max-width: 220px;
+      padding: 10px;
+      background: var(--cap-panel);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid var(--cap-border);
+      border-radius: 16px;
+      box-shadow: 0 18px 46px rgba(15, 17, 22, .38);
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity .16s ease, transform .16s ease, visibility .16s;
+      z-index: 300;
+    }
+    #sidebar.capsule .cap-pop.show {
+      opacity: 1; visibility: visible; pointer-events: auto;
+      transform: translate(0, -50%);
+    }
+    #sidebar.capsule .cap-pop-title {
+      padding: 4px 10px 8px; margin-bottom: 4px;
+      font-size: 11px; letter-spacing: .1em; color: var(--cap-fg-dim);
+      border-bottom: 1px solid var(--cap-border);
+    }
+    #sidebar.capsule .cap-pop-item {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 9px 10px; border-radius: 10px;
+      color: var(--cap-pop-text); font-size: 13px; text-align: left;
+      background: transparent; border: none; cursor: pointer;
+      transition: background .14s ease, color .14s ease;
+    }
+    #sidebar.capsule .cap-pop-item svg {
+      width: 17px; height: 17px; flex-shrink: 0; fill: none;
+      stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+    }
+    #sidebar.capsule .cap-pop-item:hover { background: var(--cap-hover); color: var(--cap-fg); }
+    #sidebar.capsule .cap-pop-item.active { background: rgba(255, 255, 255, .12); color: #fff; font-weight: 600; }
+
+    /* 底部用户头像 + hover 弹出 */
+    #sidebar.capsule .cap-user {
+      margin-top: auto; position: relative; width: 100%;
+      display: flex; justify-content: center; padding-top: 10px;
+      border-top: 1px solid var(--cap-border);
+    }
+    #sidebar.capsule .cap-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--cap-active); color: #1a1a18;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 16px; cursor: pointer;
+    }
+    #sidebar.capsule .cap-user-pop {
+      position: absolute; left: calc(100% + 14px); bottom: 0;
+      min-width: 176px; padding: 14px;
+      background: var(--cap-panel); border: 1px solid var(--cap-border);
+      border-radius: 16px; box-shadow: 0 18px 46px rgba(15, 17, 22, .38);
+      display: flex; flex-direction: column; gap: 2px;
+      opacity: 0; visibility: hidden; transform: translateX(-8px);
+      transition: opacity .16s ease, transform .16s ease, visibility .16s;
+      z-index: 300;
+    }
+    #sidebar.capsule .cap-user:hover .cap-user-pop {
+      opacity: 1; visibility: visible; transform: translateX(0);
+    }
+    #sidebar.capsule .cap-user-pop b { color: var(--cap-fg); font-size: 13px; }
+    #sidebar.capsule .cap-user-pop span { color: var(--cap-fg-dim); font-size: 11px; margin-bottom: 8px; }
+    #sidebar.capsule .cap-user-btns { display: flex; gap: 8px; }
+    #sidebar.capsule .cap-user-btns .btn { flex: 1; }
+
+    /* 胶囊模式主内容区左边距随窄胶囊收缩 */
+    .layout-main { margin-left: 0 !important; }
+  }
+}

@@ -1,3 +1,5 @@
+import { ref } from 'vue'
+
 /**
  * 数字藏品后台 · 整套风格引擎
  *
@@ -128,6 +130,9 @@ const TOKENS: Record<AdminStyle, StyleTokens> = {
 
 const CACHE_KEY = 'nft-admin-style'
 
+/** 响应式当前风格：侧栏等组件据此切换渲染分支（极简=胶囊 HUD）。响应式由 Vue ref 保证即时切换。 */
+export const currentStyle = ref<AdminStyle>((localStorage.getItem(CACHE_KEY) as AdminStyle) || 'default')
+
 export const getCachedStyle = (): AdminStyle => {
     const v = localStorage.getItem(CACHE_KEY) as AdminStyle
     return ADMIN_STYLES.includes(v) ? v : 'default'
@@ -144,6 +149,7 @@ export function applyAdminStyle(style: AdminStyle, persist = true) {
     const t = TOKENS[style] || TOKENS.default
     const root = document.documentElement
     root.setAttribute('data-admin-style', style)
+    currentStyle.value = style
 
     const V = root.style
     const set = (k: string, v: string) => (v ? V.setProperty(k, v) : V.removeProperty(k))

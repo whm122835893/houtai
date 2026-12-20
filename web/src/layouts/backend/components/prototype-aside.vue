@@ -1,5 +1,41 @@
 <template>
-    <aside id="sidebar" class="glass" :class="{ collapsed: shell.collapsed, 'mobile-open': shell.mobileOpen }">
+    <aside id="sidebar" class="glass" :class="{ collapsed: shell.collapsed, 'mobile-open': shell.mobileOpen, capsule: isCapsule }">
+        <!-- ===== 极简风：浮动胶囊 HUD 侧栏（深色玻璃胶囊 + 圆形图标 + hover 弹出二级） ===== -->
+        <template v-if="isCapsule">
+            <div class="cap-brand" @click="routePush({ name: 'dashboard' })">
+                <div class="cap-logo"><img v-if="brandLogo" :src="brandLogo" alt="logo" /><template v-else>灵</template></div>
+            </div>
+            <div class="cap-nav">
+                <div class="cap-row" v-for="group in groups" :key="'cap-' + group.label"
+                     @mouseenter="capsuleOpen = group.label" @mouseleave="capsuleOpen = ''">
+                    <button class="cap-dot" :class="{ active: isGroupActive(group) }" :title="group.label"
+                            @click="group.collapsible ? toggleCapsule(group.label) : onNav(group.items[0].name)">
+                        <svg viewBox="0 0 24 24" v-html="group.icon"></svg>
+                    </button>
+                    <div class="cap-pop" :class="{ show: capsuleOpen === group.label }">
+                        <div class="cap-pop-title">{{ group.label }}</div>
+                        <button v-for="item in group.items" :key="'capi-' + item.name"
+                                class="cap-pop-item" :class="{ active: item.name === route.name }"
+                                @click="onNav(item.name)">
+                            <svg viewBox="0 0 24 24" v-html="item.icon"></svg>
+                            <span>{{ item.title }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="cap-user" title="管理员">
+                <div class="cap-avatar">{{ (adminInfo.nickname || '管').slice(0, 1) }}</div>
+                <div class="cap-user-pop">
+                    <b>{{ adminInfo.nickname || '管理员' }}</b>
+                    <span>{{ adminInfo.super ? '超级管理员' : '管理员' }}</span>
+                    <div class="cap-user-btns">
+                        <button class="btn btn-ghost btn-sm" @click="routePush({ name: 'routine/adminInfo' })">改密</button>
+                        <button class="btn btn-danger btn-sm" @click="onLogout">退出</button>
+                    </div>
+                </div>
+            </div>
+        </template>
+        <template v-else>
         <button class="collapse-btn" title="折叠/展开" @click="toggleCollapse()">‹</button>
         <div class="brand">
             <div class="logo"><img v-if="brandLogo" :src="brandLogo" alt="logo" /><template v-else>灵</template></div>
@@ -51,6 +87,7 @@
                 <button class="btn btn-danger btn-sm" title="退出登录" @click="onLogout">退出</button>
             </div>
         </div>
+        </template>
     </aside>
 </template>
 
@@ -63,7 +100,16 @@ import { useAdminInfo } from '/@/stores/adminInfo'
 import { useNavTabs } from '/@/stores/navTabs'
 import { logout } from '/@/api/backend/index'
 import { getBrandLogo } from '/@/api/backend/nft/homeConfig'
+import { currentStyle } from '/@/utils/admin-style'
 import { prototypeShell as shell, toggleCollapse, closeMobile } from './prototypeShell'
+
+/* 极简风格 = 浮动胶囊 HUD 侧栏（仅此风格渲染胶囊分支，其余风格走原菜单） */
+const isCapsule = computed(() => currentStyle.value === 'minimal')
+/* 胶囊模式：记录当前悬停/展开的分组（hover 弹出二级面板） */
+const capsuleOpen = ref('')
+const toggleCapsule = (label: string) => {
+    capsuleOpen.value = capsuleOpen.value === label ? '' : label
+}
 
 defineOptions({ name: 'layout/prototypeAside' })
 
