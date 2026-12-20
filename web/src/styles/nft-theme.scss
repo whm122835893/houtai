@@ -191,8 +191,8 @@ textarea.input{height:auto;min-height:80px;padding:10px 12px;resize:vertical}
 
 /* 移动端 */
 @media(max-width:768px){
-#sidebar{position:fixed;left:-270px;margin:12px 0 12px 12px;box-shadow:20px 0 60px rgba(31,59,104,.2)}
-#sidebar.mobile-open{left:12px}
+#sidebar{position:fixed;left:-270px;margin:12px 0 12px 0;box-shadow:20px 0 60px rgba(31,59,104,.2)}
+#sidebar.mobile-open{left:0}
 #sidebar.collapsed{width:var(--sidebar-w);padding:18px 12px}
 #sidebar.collapsed .brand-text,#sidebar.collapsed .group-label,#sidebar.collapsed .nav-text,#sidebar.collapsed .user-info,#sidebar.collapsed .chip-btns{display:block}
 #sidebar.collapsed .nav-item{justify-content:flex-start;padding:9px 12px}
