@@ -193,6 +193,13 @@ textarea.input{height:auto;min-height:80px;padding:10px 12px;resize:vertical}
 @media(max-width:768px){
 #sidebar{position:fixed;left:-270px;margin:12px 0 12px 0;box-shadow:20px 0 60px rgba(31,59,104,.2)}
 #sidebar.mobile-open{left:0}
+/* 毛玻璃 default 专属：移动端保留悬浮卡片感（四周留缝+圆角+阴影），仅此风格 */
+html[data-admin-style='default'] #sidebar,
+html:not([data-admin-style]) #sidebar{
+  left:-270px;margin:12px 0 12px 12px;border-radius:16px!important;height:calc(100dvh - 24px);top:0
+}
+html[data-admin-style='default'] #sidebar.mobile-open,
+html:not([data-admin-style]) #sidebar.mobile-open{left:12px}
 #sidebar.collapsed{width:var(--sidebar-w);padding:18px 12px}
 #sidebar.collapsed .brand-text,#sidebar.collapsed .group-label,#sidebar.collapsed .nav-text,#sidebar.collapsed .user-info,#sidebar.collapsed .chip-btns{display:block}
 #sidebar.collapsed .nav-item{justify-content:flex-start;padding:9px 12px}
