@@ -20,6 +20,7 @@ import Main from '/@/layouts/backend/router-view/main.vue'
 import { useNavTabs } from '/@/stores/navTabs'
 import { prototypeShell as shell, closeMobile } from '/@/layouts/backend/components/prototypeShell'
 import { initNftTheme, watchThemeSync } from '/@/utils/nft-theme'
+import { initAdminStyle } from '/@/utils/admin-style'
 
 defineOptions({
     name: 'layout/container/classic',
@@ -28,6 +29,8 @@ defineOptions({
 const navTabs = useNavTabs()
 
 onMounted(() => {
+    // 整套风格：缓存秒生效（服务端值由配色引擎的 theme 拉取一并校正）
+    initAdminStyle()
     // C 端主题色引擎：缓存秒生效 + 服务端值异步校正（后台全站颜色跟随 C 端主色）
     watchThemeSync()
     initNftTheme()

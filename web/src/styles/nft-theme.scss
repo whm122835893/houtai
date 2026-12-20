@@ -299,3 +299,207 @@ main > .el-main.layout-main {
 .layout-main .nft-page .page-head {
     display: none;
 }
+
+/* ============================================================================
+ * 整套风格（data-admin-style）：换骨不换逻辑
+ * default     = :root 原值，零回归
+ * buildadmin  = 照搬官方 v2：#eef1f8 底 / 白侧边栏 / 实心悬浮卡片 / 去毛玻璃光晕
+ * minimal     = 极简：#fbfbfa 暖白 / 细线 / 大留白 / 墨色激活
+ * 所有 --style-* 变量由 utils/admin-style.ts 注入；这里只做结构性覆盖。
+ * ========================================================================== */
+
+/* ---------- BuildAdmin 官方风 ---------- */
+html[data-admin-style='buildadmin'] {
+  body {
+    background: var(--style-page-bg) !important;
+    font-family: var(--style-font) !important;
+  }
+  body::after { display: none !important; } /* 去掉颗粒噪点 */
+  #sidebar {
+    background: var(--style-sidebar-bg) !important;
+    box-shadow: 1px 0 0 rgba(17,24,39,.05);
+  }
+  .brand { border-bottom: var(--style-brand-border) !important; }
+  .nav-item { color: var(--style-nav-text) !important; }
+  .nav-item:hover { background: var(--style-active-bg) !important; }
+  .nav-item.active,
+  #sidebar .nav-item.active {
+    background: var(--style-active-bg) !important;
+    color: var(--style-active-color) !important;
+    box-shadow: none !important;
+    font-weight: 600;
+  }
+  .logo, #sidebar .logo {
+    background: var(--style-active-color) !important;
+    box-shadow: none !important;
+    border-radius: var(--style-radius-md) !important;
+  }
+  #sidebar .avatar, .avatar {
+    background: var(--style-active-color) !important;
+    box-shadow: none !important;
+  }
+  .user-chip { background: var(--style-user-chip-bg) !important; box-shadow: none !important; }
+  .collapse-btn { border-color: var(--style-active-color) !important; color: var(--style-active-color) !important; background: #fff !important; }
+
+  /* 实心悬浮卡片：去毛玻璃、去高光、加淡边框 */
+  .glass {
+    background: var(--style-card-bg) !important;
+    border: var(--style-card-border) !important;
+    border-radius: var(--style-radius-lg) !important;
+    box-shadow: var(--style-card-shadow) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .glass::before { display: none !important; }
+  .orb { display: none !important; }
+
+  /* 顶栏 */
+  .topbar { background: var(--style-topbar-bg) !important; box-shadow: 0 1px 0 rgba(17,24,39,.04); }
+
+  /* 表单：白底实边框 */
+  .input, .select, textarea.input, .editor-mock {
+    background: var(--style-input-bg) !important;
+    border: var(--style-input-border) !important;
+    border-radius: var(--style-radius-sm) !important;
+  }
+  .input:focus, .select:focus { border-color: var(--style-active-color) !important; box-shadow: 0 0 0 3px rgba(63,106,216,.12) !important; }
+
+  /* 按钮：官方蓝实心、微圆角、去弹跳阴影 */
+  .btn { border-radius: var(--style-radius-sm) !important; }
+  .btn-primary { background: var(--style-active-color) !important; box-shadow: none !important; }
+  .btn-primary:hover:not(:disabled) { transform: none !important; box-shadow: 0 3px 8px rgba(63,106,216,.22) !important; }
+  .btn-ghost { color: var(--style-active-color) !important; border-color: var(--style-active-color) !important; background: #fff !important; }
+
+  /* 标签/分页/进度条 */
+  .tag-blue, .writetag { background: var(--style-active-bg) !important; color: var(--style-active-color) !important; border-color: transparent !important; }
+  .pager button.active { background: var(--style-active-color) !important; box-shadow: none !important; }
+  .bar { background: var(--style-active-color) !important; box-shadow: none !important; border-radius: var(--style-radius-sm) var(--style-radius-sm) 4px 4px !important; }
+  .tbl tbody tr:hover { background: var(--style-active-bg) !important; }
+  .login-logo { background: var(--style-active-color) !important; box-shadow: none !important; border-radius: var(--style-radius-md) !important; }
+}
+
+/* ---------- BuildAdmin 侧边栏换骨（1:1 对齐官方 v2） ----------
+ * 官方侧栏是「贴边整条白栏」，非悬浮卡片：去外边距/圆角/阴影、logo 平铺、
+ * 菜单扁平小圆角 + 淡蓝激活。仅 buildadmin 风格生效，桌面端贴边，移动端仍为抽屉。
+ */
+@media (min-width: 769px) {
+  html[data-admin-style='buildadmin'] #sidebar {
+    margin: 0 !important;
+    height: 100vh !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-right: 1px solid #f0f2f5 !important;
+    box-shadow: none !important;
+    padding: 14px 10px !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+html[data-admin-style='buildadmin'] .brand {
+  padding: 6px 6px 12px !important;
+  margin-bottom: 6px !important;
+}
+html[data-admin-style='buildadmin'] .brand-text b {
+  color: var(--style-nav-text) !important;
+}
+/* logo 平铺：去渐变方块、去投影，图片/文字直接显示 */
+html[data-admin-style='buildadmin'] .logo,
+html[data-admin-style='buildadmin'] #sidebar .logo {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+  color: var(--style-active-color) !important;
+}
+/* 扁平菜单：小圆角、去药丸、去阴影 */
+html[data-admin-style='buildadmin'] .nav-item {
+  border-radius: var(--style-radius-sm) !important;
+  padding: 7px 10px !important;
+  box-shadow: none !important;
+}
+html[data-admin-style='buildadmin'] .nav-group { font-weight: 500 !important; }
+html[data-admin-style='buildadmin'] .nav-sub { padding-left: 8px !important; gap: 0 !important; }
+html[data-admin-style='buildadmin'] .nav-subitem { padding: 6px 10px !important; font-size: 12.5px !important; }
+html[data-admin-style='buildadmin'] .group-label { padding: 10px 10px 4px !important; }
+/* 激活项：淡蓝底 + 蓝字，覆盖原始渐变/投影 */
+html[data-admin-style='buildadmin'] .nav-item.active,
+html[data-admin-style='buildadmin'] #sidebar .nav-item.active {
+  background: var(--style-active-bg) !important;
+  color: var(--style-active-color) !important;
+  border-radius: var(--style-radius-sm) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+/* 底部用户条扁平化 */
+html[data-admin-style='buildadmin'] .user-chip {
+  border-radius: var(--style-radius-sm) !important;
+  border: 1px solid #f0f2f5 !important;
+}
+html[data-admin-style='buildadmin'] .avatar { border-radius: 8px !important; }
+
+/* ---------- 极简现代风 ---------- */
+html[data-admin-style='minimal'] {
+  body {
+    background: var(--style-page-bg) !important;
+    font-family: var(--style-font) !important;
+    letter-spacing: .01em;
+  }
+  body::after { display: none !important; }
+  #sidebar {
+    background: var(--style-sidebar-bg) !important;
+    border-right: 1px solid #e8e8e4;
+    box-shadow: none !important;
+  }
+  .brand { border-bottom: var(--style-brand-border) !important; }
+  .group-label { letter-spacing: .12em; }
+  .nav-item { color: var(--style-nav-text) !important; border-radius: var(--style-radius-sm) !important; }
+  .nav-item:hover { background: var(--style-active-bg) !important; }
+  .nav-item.active,
+  #sidebar .nav-item.active {
+    background: var(--style-active-bg) !important;
+    color: var(--style-active-color) !important;
+    box-shadow: none !important;
+    font-weight: 600;
+  }
+  .logo, #sidebar .logo {
+    background: var(--style-active-color) !important;
+    box-shadow: none !important;
+    border-radius: var(--style-radius-sm) !important;
+  }
+  #sidebar .avatar, .avatar { background: var(--style-active-color) !important; box-shadow: none !important; }
+  .user-chip { background: var(--style-user-chip-bg) !important; box-shadow: none !important; }
+  .collapse-btn { border-color: #c9c9c4 !important; color: var(--style-active-color) !important; background: transparent !important; }
+
+  /* 极简卡片：纯白、细线、无阴影、小圆角 */
+  .glass {
+    background: var(--style-card-bg) !important;
+    border: var(--style-card-border) !important;
+    border-radius: var(--style-radius-lg) !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .glass::before { display: none !important; }
+  .orb { display: none !important; }
+  .card-head h3, .page-head h2, .tb-left h1 { letter-spacing: -.02em; font-weight: 650; }
+
+  .topbar { background: var(--style-topbar-bg) !important; box-shadow: none !important; border-bottom: 1px solid #e8e8e4; }
+  .tb-left .en, .page-head .en, .card-head .en { color: #a3a39d !important; }
+
+  .input, .select, textarea.input, .editor-mock {
+    background: var(--style-input-bg) !important;
+    border: var(--style-input-border) !important;
+    border-radius: var(--style-radius-sm) !important;
+  }
+  .input:focus, .select:focus { border-color: var(--style-active-color) !important; box-shadow: none !important; }
+
+  .btn { border-radius: var(--style-radius-sm) !important; }
+  .btn-primary { background: var(--style-active-color) !important; box-shadow: none !important; }
+  .btn-primary:hover:not(:disabled) { transform: none !important; box-shadow: none !important; opacity: .85; }
+  .btn-ghost { color: var(--style-active-color) !important; border-color: #d4d4ce !important; background: #fff !important; }
+
+  .tag-blue, .writetag { background: var(--style-active-bg) !important; color: var(--style-active-color) !important; border-color: transparent !important; }
+  .pager button.active { background: var(--style-active-color) !important; box-shadow: none !important; }
+  .bar { background: var(--style-active-color) !important; box-shadow: none !important; }
+  .tbl tbody tr:hover { background: #f7f7f5 !important; }
+  .login-logo { background: var(--style-active-color) !important; box-shadow: none !important; border-radius: var(--style-radius-sm) !important; }
+}

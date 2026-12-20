@@ -48,7 +48,7 @@ class Setting extends Backend
     {
         $rows = $this->model->order('id', 'asc')->select();
 
-        $brand = ['site_logo' => '', 'site_name' => '', 'site_theme' => '#4a8ff7', 'site_bg_mode' => 'light', 'site_accent' => '', 'kk_icon_shape' => 'squircle', 'admin_theme_mode' => 'sync_c', 'admin_theme_color' => '#4a8ff7', 'admin_sidebar_color' => ''];
+        $brand = ['site_logo' => '', 'site_name' => '', 'site_theme' => '#4a8ff7', 'site_bg_mode' => 'light', 'site_accent' => '', 'kk_icon_shape' => 'squircle', 'admin_theme_mode' => 'sync_c', 'admin_theme_color' => '#4a8ff7', 'admin_sidebar_color' => '', 'admin_style' => 'default'];
         $groups = [];
         foreach ($rows as $row) {
             $group = (string) $row['group'];
@@ -139,6 +139,9 @@ class Setting extends Backend
             if ($name === 'kk_icon_shape' && !in_array($value, ['circle', 'squircle', 'plain'], true)) {
                 $this->error('金刚区图标样式不合法（circle/squircle/plain）');
             }
+            if ($name === 'admin_style' && !in_array($value, ['default', 'buildadmin', 'minimal'], true)) {
+                $this->error('后台整套风格不合法（default/buildadmin/minimal）');
+            }
             $this->model->where('name', $name)->update([
                 'value'      => $value,
                 'updatetime' => $now,
@@ -169,6 +172,15 @@ class Setting extends Backend
             }
         }
 
+        // 整套风格变更单独记录
+        if (isset($data['admin_style']) && (string) $data['admin_style'] !== ($known['admin_style'] ?? 'default')) {
+            $styleCn  = ['default' => '科技蓝（默认）', 'buildadmin' => 'BuildAdmin', 'minimal' => '极简现代'];
+            $styleVal = (string) $data['admin_style'];
+            if (isset($styleCn[$styleVal])) {
+                OperLog::record('运营参数', '切换整套风格', 'admin_style', '后台整套风格切换为「' . $styleCn[$styleVal] . '」');
+            }
+        }
+
         // 平台名称同步 BuildAdmin 原生 config 表（后台 Index.php 读的是那边，双表不一致会导致标题不联动）
         // config 表无 updatetime 字段，用 Db 直写并手动清 sys_config 缓存
         if ($siteName !== '') {
@@ -177,7 +189,7 @@ class Setting extends Backend
         }
 
         // 返回保存后的完整配色真值（从库重读），供前端以服务端值为准校正缓存，避免刷新回退
-        $scheme = $this->model->where('name', 'in', ['site_theme', 'admin_theme_mode', 'admin_theme_color', 'admin_sidebar_color'])->column('value', 'name');
+        $scheme = $this->model->where('name', 'in', ['site_theme', 'admin_theme_mode', 'admin_theme_color', 'admin_sidebar_color', 'admin_style'])->column('value', 'name');
         $this->success('', [
             'changed'             => $changedNum,
             'site_name'           => $siteName,
@@ -185,6 +197,7 @@ class Setting extends Backend
             'admin_theme_mode'    => (string) ($scheme['admin_theme_mode'] ?? ''),
             'admin_theme_color'   => (string) ($scheme['admin_theme_color'] ?? ''),
             'admin_sidebar_color' => (string) ($scheme['admin_sidebar_color'] ?? ''),
+            'admin_style'         => (string) ($scheme['admin_style'] ?? 'default'),
         ]);
     }
 
@@ -194,14 +207,16 @@ class Setting extends Backend
      */
     public function theme(): void
     {
-        $rows  = $this->model->where('name', 'in', ['site_theme', 'admin_theme_mode', 'admin_theme_color', 'admin_sidebar_color'])->column('value', 'name');
+        $rows  = $this->model->where('name', 'in', ['site_theme', 'admin_theme_mode', 'admin_theme_color', 'admin_sidebar_color', 'admin_style'])->column('value', 'name');
         $hex   = fn ($v) => preg_match('/^#[0-9a-fA-F]{6}$/', (string) $v) ? $v : '';
         $mode  = (string) ($rows['admin_theme_mode'] ?? 'sync_c');
+        $style = (string) ($rows['admin_style'] ?? 'default');
         $this->success('', [
             'site_theme'          => $hex($rows['site_theme'] ?? '') ?: '#4a8ff7',
             'admin_theme_mode'    => in_array($mode, ['sync_c', 'custom']) ? $mode : 'sync_c',
             'admin_theme_color'   => $hex($rows['admin_theme_color'] ?? '') ?: '#4a8ff7',
             'admin_sidebar_color' => $hex($rows['admin_sidebar_color'] ?? ''),
+            'admin_style'         => in_array($style, ['default', 'buildadmin', 'minimal'], true) ? $style : 'default',
         ]);
     }
 }

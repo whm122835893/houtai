@@ -1217,3 +1217,8 @@ UPDATE admin_rule SET pid=250, weigh=85 WHERE id=45;
 UPDATE admin_rule SET pid=250, weigh=84 WHERE id=48;
 UPDATE admin_rule SET pid=250, weigh=83 WHERE id=52;
 DELETE FROM admin_rule WHERE id=44 AND title='常规管理';
+
+-- 后台整套风格(default=科技蓝毛玻璃 / buildadmin=照搬官方悬浮卡片 / minimal=极简现代)
+INSERT INTO `setting` (`name`,`group`,`title`,`value`,`createtime`,`updatetime`)
+SELECT 'admin_style','brand','后台整套风格(default/buildadmin/minimal)','default',UNIX_TIMESTAMP(),UNIX_TIMESTAMP()
+WHERE NOT EXISTS (SELECT 1 FROM `setting` WHERE `name`='admin_style');

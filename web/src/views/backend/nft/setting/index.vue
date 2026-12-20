@@ -35,8 +35,43 @@
             </div>
         </div>
 
-        <!-- 后台配色 -->
+        <!-- 整套风格 -->
         <div class="glass rise" :style="{ '--i': 2 }" style="margin-bottom: 16px">
+            <div class="card-head">
+                <h3>整套风格</h3>
+                <span class="en">UI STYLE</span>
+            </div>
+            <div class="style-body">
+                <div class="style-tip">一键切换后台整体视觉：布局质感、卡片材质、圆角、侧边栏与字体气质。<b>仅影响后台</b>，不影响 C 端；与下方配色可叠加使用。</div>
+                <div class="style-grid">
+                    <button
+                        v-for="s in STYLE_META"
+                        :key="s.key"
+                        class="style-card"
+                        :class="{ active: brand.admin_style === s.key }"
+                        @click="previewStyle(s.key)"
+                    >
+                        <span class="style-thumb" :class="'thumb-' + s.key">
+                            <span class="th-side"><i></i><i></i><i></i></span>
+                            <span class="th-main"><b></b><em></em><em></em></span>
+                        </span>
+                        <span class="style-name">{{ s.label }}</span>
+                        <span class="style-desc">{{ s.desc }}</span>
+                        <span v-if="brand.admin_style === s.key" class="style-check">当前</span>
+                    </button>
+                </div>
+                <div class="group-foot" style="border-top: none; padding-top: 4px">
+                    <span class="cell-sub">点选即时预览；保存后对全部登录管理员生效</span>
+                    <button v-if="auth('save')" class="btn btn-primary btn-sm" :disabled="savingStyle" @click="saveStyle">
+                        {{ savingStyle ? '保存中…' : '保存整套风格' }}
+                    </button>
+                    <span v-else class="cell-sub">仅超级管理员可保存</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 后台配色 -->
+        <div class="glass rise" :style="{ '--i': 3 }" style="margin-bottom: 16px">
             <div class="card-head">
                 <h3>后台配色</h3>
                 <span class="en">ADMIN THEME</span>
@@ -107,7 +142,7 @@
         </div>
 
         <!-- C 端配色 -->
-        <div class="glass rise" :style="{ '--i': 3 }" style="margin-bottom: 16px">
+        <div class="glass rise" :style="{ '--i': 4 }" style="margin-bottom: 16px">
             <div class="card-head">
                 <h3>C 端配色</h3>
                 <span class="en">CLIENT THEME</span>
@@ -175,7 +210,7 @@
         </div>
 
         <!-- 参数分组 -->
-        <div v-for="(group, gi) in groups" :key="group.name" class="glass rise" :style="{ '--i': gi + 4 }" style="margin-bottom: 16px">
+        <div v-for="(group, gi) in groups" :key="group.name" class="glass rise" :style="{ '--i': gi + 5 }" style="margin-bottom: 16px">
             <div class="card-head">
                 <h3>{{ group.title }}</h3>
                 <span class="en">{{ group.name }}</span>
@@ -208,10 +243,18 @@ import { auth } from '/@/utils/common'
 import BaInput from '/@/components/baInput/index.vue'
 import * as api from '/@/api/backend/nft/setting'
 import { THEME_PRESETS, applyScheme, applyNftTheme, applyNftSidebar, applyServerScheme, DEFAULT_THEME, DEFAULT_MODE } from '/@/utils/nft-theme'
+import { STYLE_LABELS, applyAdminStyle, type AdminStyle } from '/@/utils/admin-style'
+
+/** 风格卡片的展示元数据（缩略图由 CSS 按 key 渲染，不用 emoji） */
+const STYLE_META: { key: AdminStyle; label: string; desc: string }[] = [
+    { key: 'default', label: STYLE_LABELS.default, desc: '科技蓝毛玻璃，通透光晕（当前默认）' },
+    { key: 'buildadmin', label: STYLE_LABELS.buildadmin, desc: '官方悬浮卡片，白侧边栏，浅灰蓝底' },
+    { key: 'minimal', label: STYLE_LABELS.minimal, desc: '极简大留白，细线条，低饱和墨色' },
+]
 
 defineOptions({ name: 'nft/setting' })
 
-const brand = reactive<{ site_logo: string; site_name: string; site_theme: string; site_bg_mode: string; site_accent: string; kk_icon_shape: string; admin_theme_mode: string; admin_theme_color: string; admin_sidebar_color: string }>({
+const brand = reactive<{ site_logo: string; site_name: string; site_theme: string; site_bg_mode: string; site_accent: string; kk_icon_shape: string; admin_theme_mode: string; admin_theme_color: string; admin_sidebar_color: string; admin_style: AdminStyle }>({
     site_logo: '',
     site_name: '',
     site_theme: DEFAULT_THEME,
@@ -221,11 +264,13 @@ const brand = reactive<{ site_logo: string; site_name: string; site_theme: strin
     admin_theme_mode: DEFAULT_MODE,
     admin_theme_color: DEFAULT_THEME,
     admin_sidebar_color: '',
+    admin_style: 'default',
 })
 const groups = ref<any[]>([])
 const savingBrand = ref(false)
 const savingAdmin = ref(false)
 const savingClient = ref(false)
+const savingStyle = ref(false)
 const savingGroup = ref('')
 
 const load = async () => {
@@ -239,8 +284,30 @@ const load = async () => {
     brand.admin_theme_mode = res.data.brand.admin_theme_mode || DEFAULT_MODE
     brand.admin_theme_color = res.data.brand.admin_theme_color || DEFAULT_THEME
     brand.admin_sidebar_color = res.data.brand.admin_sidebar_color || ''
+    brand.admin_style = (res.data.brand.admin_style || 'default') as AdminStyle
     groups.value = res.data.groups || []
+    applyAdminStyle(brand.admin_style)
     applyScheme(brand.admin_theme_mode, brand.admin_theme_color, brand.admin_sidebar_color, brand.site_theme)
+}
+
+/** 切换整套风格：即时预览（不落库），保存后持久生效 */
+const previewStyle = (key: AdminStyle) => {
+    brand.admin_style = key
+    applyAdminStyle(key, false)
+}
+
+/** 保存整套风格：只提交 admin_style，与其他配色维度正交 */
+const saveStyle = async () => {
+    savingStyle.value = true
+    try {
+        const res = await api.save({ data: { admin_style: brand.admin_style } })
+        if (res.data && res.data.admin_style) {
+            applyAdminStyle(res.data.admin_style)
+        }
+        ElMessage.success('整套风格已保存，仅后台界面生效')
+    } finally {
+        savingStyle.value = false
+    }
 }
 
 /** 切换配色模式：即时预览（不落库），保存后持久生效 */
@@ -482,6 +549,184 @@ onMounted(() => load())
     border-color: var(--ink);
     box-shadow: 0 2px 10px rgba(31, 59, 104, 0.3);
 }
+/* 整套风格卡片 */
+.style-body {
+    padding: 10px 20px 16px;
+}
+.style-tip {
+    font-size: 12px;
+    color: var(--ink-muted);
+    line-height: 1.7;
+    margin-bottom: 14px;
+}
+.style-tip b {
+    color: var(--blue-deep);
+    font-weight: 600;
+}
+.style-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+.style-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 8px;
+    border: 1.5px solid rgba(126, 139, 155, 0.28);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.55);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+}
+.style-card:hover {
+    border-color: rgba(var(--acc-rgb), 0.55);
+    transform: translateY(-2px);
+}
+.style-card.active {
+    border-color: var(--blue);
+    background: rgba(var(--acc-rgb), 0.09);
+    box-shadow: 0 0 0 3px rgba(var(--acc-rgb), 0.12);
+}
+.style-check {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--blue-grad);
+    color: #fff;
+    font-weight: 600;
+}
+.style-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 2px;
+}
+.style-desc {
+    font-size: 11px;
+    color: var(--ink-muted);
+    line-height: 1.45;
+    min-height: 30px;
+}
+/* 缩略图：纯 CSS 画的迷你后台，三种质感 */
+.style-thumb {
+    display: flex;
+    height: 78px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(126, 139, 155, 0.18);
+}
+.th-side {
+    width: 26%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 6px;
+}
+.th-side i {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    opacity: 0.55;
+}
+.th-side i:first-child {
+    opacity: 0.95;
+}
+.th-main {
+    flex: 1;
+    padding: 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.th-main b {
+    display: block;
+    height: 9px;
+    width: 55%;
+    border-radius: 3px;
+    opacity: 0.8;
+}
+.th-main em {
+    display: block;
+    height: 16px;
+    border-radius: 4px;
+    opacity: 0.5;
+}
+/* default：毛玻璃科技蓝 */
+.thumb-default {
+    background: linear-gradient(135deg, #dcecfb, #eef5fc);
+}
+.thumb-default .th-side {
+    background: rgba(255, 255, 255, 0.72);
+}
+.thumb-default .th-side i {
+    background: #4a8ff7;
+}
+.thumb-default .th-main b {
+    background: #4a8ff7;
+}
+.thumb-default .th-main em {
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(31, 59, 104, 0.1);
+}
+/* buildadmin：白侧栏 + 悬浮卡片 + 浅灰蓝底 */
+.thumb-buildadmin {
+    background: #eef1f8;
+}
+.thumb-buildadmin .th-side {
+    background: #fff;
+    border-right: 1px solid #edf0f4;
+}
+.thumb-buildadmin .th-side i {
+    background: #3f6ad8;
+    opacity: 0.45;
+}
+.thumb-buildadmin .th-side i:first-child {
+    background: #ecf5ff;
+    opacity: 1;
+}
+.thumb-buildadmin .th-main b {
+    background: #3f6ad8;
+}
+.thumb-buildadmin .th-main em {
+    background: #fff;
+    border: 1px solid rgba(17, 24, 39, 0.05);
+}
+/* minimal：暖白 + 细线 + 墨色 */
+.thumb-minimal {
+    background: #fbfbfa;
+}
+.thumb-minimal .th-side {
+    background: #f4f4f2;
+    border-right: 1px solid #e4e4e0;
+}
+.thumb-minimal .th-side i {
+    background: #8a8a85;
+}
+.thumb-minimal .th-side i:first-child {
+    background: #2f2f2c;
+    opacity: 0.75;
+}
+.thumb-minimal .th-main b {
+    background: #2f2f2c;
+}
+.thumb-minimal .th-main em {
+    background: #fff;
+    border: 1px solid #e8e8e4;
+    box-shadow: none;
+}
+@media (max-width: 900px) {
+    .style-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 .group-body {
     padding: 14px 20px 0;
 }

@@ -140,8 +140,9 @@ export async function initNftTheme() {
 /**
  * 以服务端返回值为唯一事实源应用配色（缓存只用于首屏秒开，服务端值一到立即覆盖）。
  * 保存成功后、页面刷新后、其他标签页改动后都走这里，确保不会出现「刷新又变回去」。
+ * 同时校正整套风格（admin_style）——与配色正交，一次拉取两用。
  */
-export function applyServerScheme(d: { admin_theme_mode?: string; site_theme?: string; admin_theme_color?: string; admin_sidebar_color?: string }) {
+export function applyServerScheme(d: { admin_theme_mode?: string; site_theme?: string; admin_theme_color?: string; admin_sidebar_color?: string; admin_style?: string }) {
     const mode = d.admin_theme_mode || DEFAULT_MODE
     const siteTheme = d.site_theme || DEFAULT_THEME
     const page = d.admin_theme_color || siteTheme
@@ -151,6 +152,10 @@ export function applyServerScheme(d: { admin_theme_mode?: string; site_theme?: s
     // 统一走 applyScheme：CSS 变量与 localStorage 缓存一次性对齐，避免两者不一致导致刷新回退
     applyScheme(mode, mode === 'custom' ? page : '', sideHex, siteTheme)
     setCachedTheme(pageHex)
+    // 整套风格校正（异步引入避免循环依赖；配色与风格正交）
+    if (d.admin_style) {
+        import('/@/utils/admin-style').then((m) => m.applyServerStyle(d.admin_style as string))
+    }
     return pageHex
 }
 
