@@ -322,17 +322,12 @@ html[data-admin-style='buildadmin'] {
   .brand { border-bottom: var(--style-brand-border) !important; }
   .nav-item { color: var(--style-nav-text) !important; }
   .nav-item:hover { background: var(--style-active-bg) !important; }
-  .nav-item.active,
-  #sidebar .nav-item.active {
-    background: var(--style-active-bg) !important;
-    color: var(--style-active-color) !important;
-    box-shadow: none !important;
-    font-weight: 600;
-  }
+  /* 激活项形态见本风格段末尾「原生 BuildAdmin 菜单」专用规则：方角+文字变蓝+竖条 */
   .logo, #sidebar .logo {
-    background: var(--style-active-color) !important;
+    background: transparent !important;
     box-shadow: none !important;
     border-radius: var(--style-radius-md) !important;
+    color: var(--style-active-color) !important;
   }
   #sidebar .avatar, .avatar {
     background: var(--style-active-color) !important;
@@ -410,24 +405,51 @@ html[data-admin-style='buildadmin'] #sidebar .logo {
   border-radius: 8px !important;
   color: var(--style-active-color) !important;
 }
-/* 扁平菜单：小圆角、去药丸、去阴影 */
-html[data-admin-style='buildadmin'] .nav-item {
-  border-radius: var(--style-radius-sm) !important;
-  padding: 7px 10px !important;
+/* ===== 原生 BuildAdmin 菜单：方角扁平、激活项文字变蓝无药丸（对齐官方 v2） ===== */
+/* 侧栏容器贴边方角 */
+html[data-admin-style='buildadmin'] #sidebar {
+  border-radius: 0 !important;
+  margin: 0 !important;
+}
+/* 所有菜单项一律方角（原生 el-menu 无药丸圆角） */
+html[data-admin-style='buildadmin'] #sidebar .nav-item {
+  border-radius: 0 !important;
+  padding: 8px 12px !important;
   box-shadow: none !important;
 }
 html[data-admin-style='buildadmin'] .nav-group { font-weight: 500 !important; }
-html[data-admin-style='buildadmin'] .nav-sub { padding-left: 8px !important; gap: 0 !important; }
-html[data-admin-style='buildadmin'] .nav-subitem { padding: 6px 10px !important; font-size: 12.5px !important; }
-html[data-admin-style='buildadmin'] .group-label { padding: 10px 10px 4px !important; }
-/* 激活项：淡蓝底 + 蓝字，覆盖原始渐变/投影 */
-html[data-admin-style='buildadmin'] .nav-item.active,
-html[data-admin-style='buildadmin'] #sidebar .nav-item.active {
+html[data-admin-style='buildadmin'] .nav-sub { padding-left: 12px !important; gap: 0 !important; }
+html[data-admin-style='buildadmin'] .nav-subitem { padding: 7px 12px !important; font-size: 12.5px !important; }
+html[data-admin-style='buildadmin'] .group-label { padding: 10px 12px 4px !important; }
+/* hover：极淡底、方角，不做药丸 */
+html[data-admin-style='buildadmin'] #sidebar .nav-item:hover {
   background: var(--style-active-bg) !important;
+  border-radius: 0 !important;
+}
+/* 激活项：原生=文字变蓝、无背景块；左侧竖条指示 */
+html[data-admin-style='buildadmin'] #sidebar .nav-item.active,
+html[data-admin-style='buildadmin'] #sidebar .nav-group.active,
+html[data-admin-style='buildadmin'] #sidebar .nav-subitem.active {
+  background: none !important;
   color: var(--style-active-color) !important;
-  border-radius: var(--style-radius-sm) !important;
+  border-radius: 0 !important;
   box-shadow: none !important;
   font-weight: 600 !important;
+  position: relative;
+}
+/* 激活项图标随文字变蓝 */
+html[data-admin-style='buildadmin'] #sidebar .nav-item.active svg {
+  stroke: var(--style-active-color) !important;
+}
+/* 一级激活项左侧蓝竖条（官方 el-menu 指示条），二级不加 */
+html[data-admin-style='buildadmin'] #sidebar > .nav-item.active::before,
+html[data-admin-style='buildadmin'] #sidebar > .nav-group.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 12%; bottom: 12%;
+  width: 3px;
+  background: var(--style-active-color);
+  border-radius: 0 2px 2px 0;
 }
 /* 底部用户条扁平化 */
 html[data-admin-style='buildadmin'] .user-chip {
